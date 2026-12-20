@@ -53,7 +53,7 @@ body.tvmode.idle { cursor: none; }
 /* leaderboard */
 .stage .board { display: grid; grid-template-rows: repeat(var(--n, 1), minmax(0, 1fr)); gap: 14px; height: 100%; max-height: calc(var(--n, 1) * 92px); }
 .stage .board.two { grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 28px; }
-.stage .board.compact { gap: 6px; max-height: none; height: auto; flex: 1 1 0; min-height: 0; }
+.stage .board.compact { gap: 6px; max-height: none; height: auto; flex: 1 1 0; min-height: 0; grid-template-rows: repeat(var(--n, 1), minmax(0, 74px)); align-content: start; }
 .stage .row { position: relative; display: flex; align-items: center; gap: 18px; min-height: 0; padding: 0 30px 0 16px; border-radius: 999px;
   background: linear-gradient(90deg, rgba(255,255,255,.13), rgba(255,255,255,.05)); border: 2px solid rgba(255,255,255,.1);
   transition: transform .9s cubic-bezier(.2,.8,.2,1), background .4s, border-color .4s; }
@@ -190,3 +190,18 @@ body.tvmode.idle { cursor: none; }
 .lite .stage .cbar i, .lite .stage .sky .glow, .lite .stage .lchip.live, .lite .stage .fin-h, .lite .stage .sleigh .deer { animation: none; }
 .lite .stage .lights i { animation-duration: 5s; }
 @media (prefers-reduced-motion: reduce) { .stage .cbar i, .stage .lights i, .stage .sleigh .deer, .stage .fin-h { animation: none; } }
+
+/* one-at-a-time games on the TV: who's up, the stopwatch, the standings so far */
+.stage .scorelive { margin-top: 20px; }
+.stage .upbox { display: flex; align-items: center; gap: 30px; padding: 18px 30px; border-radius: 26px; background: rgba(255,209,102,.14); border: 2px solid rgba(255,209,102,.6); }
+.stage .upbox span { font-size: 28px; letter-spacing: 3px; text-transform: uppercase; color: #ffd166; }
+.stage .upbox b { font-size: 60px; flex: 1; }
+.stage .clock { font-style: normal; font-size: 84px; font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; min-width: 240px; text-align: right; }
+.stage .clock.run { color: #9ff07a; text-shadow: 0 0 30px rgba(159,240,122,.5); }
+.stage .scorelive .sofar { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; }
+.stage .scorelive .sofar li { display: flex; align-items: center; gap: 16px; font-size: 34px; background: rgba(255,255,255,.07); border-radius: 99px; padding: 8px 26px 8px 18px; }
+.stage .scorelive .sofar li.top { background: rgba(255,209,102,.22); border: 2px solid rgba(255,209,102,.7); }
+.stage .scorelive .sofar .pl { color: #ffd166; font-weight: 700; width: 66px; } .stage .scorelive .sofar .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage .scorelive .sofar b small { font-size: .6em; opacity: .8; font-weight: 500; }
+.stage .scorelive .sofar .more { justify-content: center; opacity: .7; }
+.stage .banner .amt small { font-size: .55em; }

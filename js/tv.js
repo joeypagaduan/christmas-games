@@ -31,12 +31,13 @@ export function start(el, fb, code) {
   const unlock = () => { if (FX.unlockSound()) update(); };
   document.addEventListener('mousemove', wake); document.addEventListener('pointerdown', wake); document.addEventListener('pointerdown', unlock);
   wake();
+  const clock = setInterval(tickTvClock, 100);
   const timer = setInterval(() => {
     const p = T.party; if (!p) return;
     if ((p.tv || {}).view === 'auto' && !p.live && Date.now() - T.autoAt > AUTO_SWITCH) { T.autoView = T.autoView === 'board' ? 'sleigh' : 'board'; T.autoAt = Date.now(); update(); }
   }, 1000);
   return () => {
-    offP(); offE(); clearInterval(timer); window.removeEventListener('resize', fit);
+    offP(); offE(); clearInterval(timer); clearInterval(clock); window.removeEventListener('resize', fit);
     document.removeEventListener('mousemove', wake); document.removeEventListener('pointerdown', wake); document.removeEventListener('pointerdown', unlock);
   };
 }
@@ -78,7 +79,9 @@ function update() {
   if (view === 'board') upNext(gs, p);
   lineup(gs, p);
   changes(rows);
+  scoreNews(p);
   shows(p, rows);
+  tickTvClock();
 }
 
 /* ----- leaderboard: ornament rows that slide into place ----- */
@@ -147,18 +150,53 @@ function gameCard(g, p) {
   const nm = id => ((p.players || {})[id] || {}).name || '';
   let h = '<span class="kicker">\u{1F514} Now playing</span><h2 class="festive gname">' + esc(g.name) + '</h2>' + (g.desc ? '<p class="gdesc">' + esc(g.desc) + '</p>' : '') +
     '<p class="gscore">' + esc(scoring(g)) + '</p>';
-  const heats = g.heats || [];
-  if (heats.length) {
+  const heats = g.kind === 'score' ? [] : g.heats || [];
+  if (g.kind === 'score') h += scoreBoard(g, units);
+  else if (heats.length) {
     const cur = Math.min(g.heat || 0, heats.length - 1), uname = id => (units.find(u => u.id === id) || {}).name || nm(id);
     h += '<div class="heat now"><span>Heat ' + (cur + 1) + ' of ' + heats.length + ' \u00B7 Up now</span><b>' + (heats[cur].u || []).map(id => esc(uname(id))).join(' <em>vs</em> ') + '</b></div>' +
       (heats[cur + 1] ? '<div class="heat next"><span>Up next</span><b>' + (heats[cur + 1].u || []).map(id => esc(uname(id))).join(' vs ') + '</b></div>' : '');
   }
   if (g.mode === 'team' && units.length) {
     h += '<div class="teams">' + units.map((u, i) => '<div class="tcard" style="--c:' + SC.COLORS[(i * 3) % SC.COLORS.length] + '"><b>' + esc(u.name) + '</b><span>' + u.members.map(id => esc(nm(id))).join(' \u00B7 ') + '</span></div>').join('') + '</div>';
-  } else if (!heats.length) {
+  } else if (!heats.length && g.kind !== 'score') {
     h += '<p class="who">' + (ins.length === all.length ? 'Everyone plays!' : 'Playing:') + '</p><div class="pchips">' + ins.map(x => '<span class="pchip">' + orn(x) + esc(x.name) + '</span>').join('') + '</div>';
   }
   if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; }
+}
+/** One-at-a-time games: who's up, the stopwatch, and the standings so far. */
+const fmtv = (v, g) => esc(v) + (g.unit ? ' <small>' + esc(g.unit) + '</small>' : '');
+function scoreBoard(g, units) {
+  const sc = g.sc || {}, pl = SC.placesFromScores(sc, g.dir), cu = units.find(u => u.id === g.cur) || units.find(u => sc[u.id] == null);
+  const done = units.filter(u => sc[u.id] != null).sort((a, b) => pl[a.id] - pl[b.id]);
+  let h = '<div class="scorelive"><div class="upbox">' + (cu ? '<span>Up now</span><b>' + esc(cu.name) + '</b>' : '<span>Everyone\u2019s had a turn</span><b>Results coming up\u2026</b>') +
+    (g.clock ? '<i class="clock' + (g.clock.run ? ' run' : '') + '" id="tvclock">0.0</i>' : '') + '</div>';
+  if (done.length) h += '<ol class="sofar">' + done.slice(0, 6).map(u => '<li class="' + (pl[u.id] === 1 ? 'top' : '') + '"><span class="pl">' + ord(pl[u.id]) + '</span><span class="nm">' + esc(u.name) + '</span><b>' + fmtv(sc[u.id], g) + '</b></li>').join('') +
+    (done.length > 6 ? '<li class="more">+' + (done.length - 6) + ' more</li>' : '') + '</ol>';
+  else h += '<p class="who">' + units.length + ' ' + (g.mode === 'team' ? 'teams' : 'players') + ' to go, one at a time</p>';
+  return h + '</div>';
+}
+function tickTvClock() {
+  const el = document.getElementById('tvclock'), p = T && T.party, g = p && p.live && (p.games || {})[p.live];
+  if (!el || !g || !g.clock) return;
+  el.textContent = ((g.clock.run ? Math.max(0, Date.now() - g.clock.t0) : g.clock.ms || 0) / 1000).toFixed(1);
+}
+/** A banner when a score lands in a one-at-a-time game: "Ann · 32.4 sec · 1st so far!" */
+function scoreNews(p) {
+  const g = p.live && (p.games || {})[p.live], was = T.prevSc;
+  T.prevSc = g && g.kind === 'score' ? { id: g.id, sc: Object.assign({}, g.sc || {}) } : null;
+  if (!g || g.kind !== 'score' || !was || was.id !== g.id) return;
+  const sc = g.sc || {}, changed = Object.keys(sc).filter(id => sc[id] !== was.sc[id]);
+  if (changed.length !== 1) return;
+  const id = changed[0], pl = SC.placesFromScores(sc, g.dir)[id], u = SC.unitsOf(g, p.players).find(x => x.id === id);
+  if (!u) return;
+  const b = document.getElementById('banner');
+  b.className = 'banner good';
+  b.innerHTML = (u.team ? '' : orn((p.players || {})[id] || {})) + '<b>' + esc(u.name) + '</b><span class="amt">' + fmtv(sc[id], g) + '</span><span class="why">' + (pl === 1 ? '\u2B50 1st so far!' : ord(pl) + ' so far') + '</span>';
+  void b.offsetWidth; b.classList.add('show');
+  FX.sound(pl === 1 ? 'bells' : 'ding');
+  if (pl === 1) FX.confetti(960, 260, 70);
+  clearTimeout(T.bannerTimer); T.bannerTimer = setTimeout(() => b.classList.remove('show'), 5000);
 }
 function scoring(g) {
   const pts = (g.pts || SC.DEFAULT_PTS), pl = pts.slice(0, 3).map((n, i) => ['1st', '2nd', '3rd'][i] + ' ' + n).join(' \u00B7 ');

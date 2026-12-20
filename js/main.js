@@ -1,13 +1,13 @@
 // Which screen to show, from the address:
 //   (nothing)          home: start a party, or open one from this device
-//   #/p/CODE           the scorekeeper screens
+//   #/p/CODE[/page]    the scorekeeper screens: the party's home, or players, games, game/ID, board, tv
 //   #/join/CODE/KEY    the scorekeeper link: joins, then goes to #/p/CODE
 //   #/tv/CODE          the TV screen (anyone can watch; no key needed)
 import { esc, toast, recentParties, rememberParty } from './util.js';
 import { DEFAULT_TITLE } from './config.js';
 
 const app = document.getElementById('app');
-let FB, stop = null;
+let FB, stop = null, cur = null; // cur: the scorekeeper screens while they're open, so moving between their pages doesn't reload them
 
 // ?demo: everything stays on this device, with nothing sent to Firebase (for trying it out)
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -18,6 +18,9 @@ async function loadFb() {
 }
 
 async function route() {
+  const bits = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (cur && bits[0] === 'p' && (bits[1] || '').toUpperCase() === cur.code) { cur.mod.nav(bits.slice(2)); return; }
+  cur = null;
   if (stop) { stop(); stop = null; }
   document.body.className = '';
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -37,7 +40,8 @@ async function route() {
     }
     if (parts[0] === 'p' && parts[1]) {
       const [fb, C] = await Promise.all([loadFb(), import('./control.js')]);
-      stop = await C.start(app, fb, parts[1].toUpperCase());
+      stop = await C.start(app, fb, parts[1].toUpperCase(), parts.slice(2));
+      cur = { code: parts[1].toUpperCase(), mod: C };
       return;
     }
     home();

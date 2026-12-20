@@ -45,7 +45,7 @@ select option { color: #000; }
 .row-link { display: flex; justify-content: space-between; padding: 14px 4px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 
 /* scorekeeper layout: a header, the page, tabs along the bottom */
-body.ctl { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0)); }
+body.ctl { padding-bottom: calc(30px + env(safe-area-inset-bottom, 0)); }
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0)) 14px 8px;
   background: rgba(11,29,51,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .home-link { font-size: 26px; text-decoration: none; }
@@ -150,3 +150,38 @@ details.card summary .muted { margin-left: auto; font-size: 14px; }
   background: #fff; color: #10263f; padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: .25s; max-width: 90vw; text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #toast.bad { background: #ffd0d3; color: #6b0010; }
+
+/* party home, pages and setup */
+.backbtn { background: rgba(255,255,255,.1); border: 0; color: #fff; font: inherit; font-weight: 600; border-radius: 12px; padding: 10px 14px; min-height: 44px; }
+.hero-game { border-color: rgba(255,209,102,.5); }
+.hero-game.live { background: linear-gradient(160deg, #6b1520, #142f4d); border-color: #e63946; }
+.hero-game h2 { font-size: 28px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 120px; padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; }
+.tile:active { transform: scale(.98); }
+.tile .tic { font-size: 30px; } .tile b { font-size: 19px; } .tile small { color: var(--muted); font-size: 14px; }
+.setupcard h2 { margin-bottom: 2px; }
+.step { display: flex; align-items: center; gap: 14px; width: 100%; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); font: inherit; text-align: left; padding: 12px 14px; margin: 8px 0; min-height: 62px; }
+.step i { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; }
+.step.done i { background: var(--green); } .step.done b { text-decoration: line-through; opacity: .7; }
+.step span { flex: 1; display: flex; flex-direction: column; } .step small { color: var(--muted); } .step em { font-style: normal; font-size: 24px; color: var(--muted); }
+.setupnext { border-color: var(--gold); text-align: center; }
+.listhead { margin: 18px 4px 4px; color: var(--muted); font-size: 15px; font-weight: 500; }
+label.first { margin-top: 0; }
+
+/* one at a time: who's up, the stopwatch, the number */
+.upnow { background: rgba(255,209,102,.12); border: 1.5px solid rgba(255,209,102,.6); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.upnow .ul b, .upnow > b { font-size: 24px; }
+.sw { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.swd { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 110px; }
+.sws { color: var(--muted); margin-right: auto; }
+.scoreline { display: flex; align-items: center; gap: 10px; }
+.scoreline input { font-size: 28px; text-align: center; min-height: 60px; }
+.scoreline span { color: var(--muted); font-size: 18px; white-space: nowrap; }
+.chip.cur { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,209,102,.4); color: #fff; }
+.chip em { font-style: normal; color: var(--gold); font-size: 14px; }
+.sofar { list-style: none; padding: 0; margin: 6px 0; }
+.sofar li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--line); }
+.sofar .pl { width: 40px; color: var(--gold); font-weight: 700; } .sofar .nm { flex: 1; } .sofar b { color: var(--gold); }
+.sofar .x { background: none; border: 0; color: var(--muted); font-size: 18px; width: 40px; height: 40px; }
+.btn[disabled] { opacity: .4; }

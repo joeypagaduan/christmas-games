@@ -65,6 +65,7 @@ export async function seed(code, nPlayers) {
   const d = load(code), P = d.party.players;
   const rnd = (i, k) => ((i * 7919 + k * 104729) % 97) / 97;
   const g0 = d.party.games.g0, u0 = SC.unitsOf(g0, P), raw0 = { scores: {} }; u0.forEach((u, i) => { raw0.scores[u.id] = Math.floor(rnd(i, 1) * 12); });
+  await patch(code, { 'games.g0.sc': raw0.scores, 'games.g0.unit': 'canes' });
   await saveEntry(code, 'r_g0', { type: 'result', gameId: 'g0', raw: raw0, awards: SC.awardsFor(g0, raw0, u0), t: Date.now() - 3000, units: u0 });
   const g1 = d.party.games.g1, u1 = SC.unitsOf(g1, P), raw1 = { places: {} }; [3, 7, 1, 10].forEach((i, k) => { raw1.places[u1[i].id] = k + 1; });
   await saveEntry(code, 'r_g1', { type: 'result', gameId: 'g1', raw: raw1, awards: SC.awardsFor(g1, raw1, u1), t: Date.now() - 2000, units: u1 });
