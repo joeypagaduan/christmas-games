@@ -1,0 +1,39 @@
+rules_version = '2';
+// Christmas games: anyone with the app can watch a party (the TV needs no key); only scorekeepers can change it.
+// A scorekeeper is someone who joined with the key from the scorekeeper link. Paste into Firebase console >
+// Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function keeper(code) { return signedIn() && exists(/databases/$(database)/documents/parties/$(code)/keepers/$(request.auth.uid)); }
+
+    match /parties/{code} {
+      allow read: if signedIn();
+      // a new party: you're its owner, and it can't already exist (a taken code is an update, which needs a keeper)
+      allow create: if signedIn() && code.size() == 5 && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasAll(['title', 'players', 'games']);
+      // scorekeepers change anything except who owns it
+      allow update: if keeper(code) && request.resource.data.owner == resource.data.owner;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      match /secret/{doc} {
+        allow read: if keeper(code);
+        // made with the party, by its owner, and never changed
+        allow create: if doc == 'key' && signedIn()
+          && getAfter(/databases/$(database)/documents/parties/$(code)).data.owner == request.auth.uid
+          && request.resource.data.k is string && request.resource.data.k.size() >= 10;
+      }
+      match /keepers/{uid} {
+        allow read: if signedIn();
+        // you can add only yourself, and only with the party's key
+        allow create, update: if signedIn() && uid == request.auth.uid
+          && request.resource.data.k == getAfter(/databases/$(database)/documents/parties/$(code)/secret/key).data.k;
+        allow delete: if keeper(code);
+      }
+      match /entries/{id} {
+        allow read: if signedIn();
+        allow create, update, delete: if keeper(code);
+      }
+    }
+  }
+}
